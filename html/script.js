@@ -3066,8 +3066,10 @@ function initMap() {
             for (let j in keys) {
                 let key = keys[j];
                 let hsl = hexToHSL(obj[key]);
-                hsl[1] *= 0.4;
-                hsl[2] *= 0.3;
+                // subtle hue tint on the dark surface, a bit stronger when selected
+                const selected = (i == 1); // darkVals order: unselected, selected, special
+                hsl[1] = Math.min(hsl[1], 75) * (selected ? 0.6 : 0.38); // hsl in 0..100
+                hsl[2] = selected ? 27 : 15.5;
                 obj[key] = hslToRgb(hsl);
             }
         }
@@ -3078,34 +3080,15 @@ function initMap() {
         container: "#settingsLeft",
         init: darkModeDefault,
         setState: function(state) {
-            let root = document.documentElement;
-            jQuery(".layer-switcher .panel").css("background", "var(--BGCOLOR1)");
-            jQuery(".layer-switcher .panel").css("border", "4px solid var(--BGCOLOR1)");
-            if (state) {
-                root.style.setProperty("--BGCOLOR1", '#313131');
-                root.style.setProperty("--BGCOLOR2", '#242424');
-                root.style.setProperty("--TXTCOLOR1","#BFBFBF");
-                root.style.setProperty("--TXTCOLOR2","#D8D8D8");
-                root.style.setProperty("--TXTCOLOR3","#a8a8a8");
-                //invert the "x" images
-                jQuery(".infoblockCloseBox").css('filter','invert(100%)');
-                jQuery(".infoblockCloseBox").css(' -webkit-filter','invert(100%)');
-                jQuery(".settingsCloseBox").css('filter','invert(100%)');
-                jQuery(".settingsCloseBox").css(' -webkit-filter','invert(100%)');
-                tableColors = tableColorsDark;
-            } else {
-                root.style.setProperty("--BGCOLOR1", '#F8F8F8');
-                root.style.setProperty("--BGCOLOR2", '#CCCCCC');
-                root.style.setProperty("--TXTCOLOR1","#003f4b");
-                root.style.setProperty("--TXTCOLOR2","#050505");
-                root.style.setProperty("--TXTCOLOR3","#003f4b");
-                jQuery(".infoblockCloseBox").css('filter','invert(0%)');
-                jQuery(".infoblockCloseBox").css(' -webkit-filter','invert(0%)');
-                jQuery(".settingsCloseBox").css('filter','invert(0%)');
-                jQuery(".settingsCloseBox").css(' -webkit-filter','invert(0%)');
-
-                tableColors = tableColorsLight;
-            }
+            const root = document.documentElement;
+            // colors are defined per theme in style.css (html[data-theme=...])
+            root.setAttribute('data-theme', state ? 'dark' : 'light');
+            const meta = document.querySelector('meta[name="theme-color"]');
+            if (meta)
+                meta.setAttribute('content', state ? '#0b1016' : '#f3f5f8');
+            tableColors = state ? tableColorsDark : tableColorsLight;
+            if (loadFinished && TAR.altitudeChart)
+                TAR.altitudeChart.render();
             if (loadFinished) {
                 TAR.planeMan.redraw();
                 refreshFilter();
@@ -3113,6 +3096,17 @@ function initMap() {
                 initSourceFilter(tableColors.unselected);
                 initFlagFilter(tableColors.unselected);
             }
+        }
+    });
+
+    new Toggle({
+        key: "glassPanels",
+        display: "Translucent panels",
+        container: "#settingsLeft",
+        init: !usp.has('noblur'),
+        setState: function(state) {
+            // backdrop blur is the most GPU-hungry effect of the theme, allow turning it off
+            document.documentElement.classList.toggle('noblur', !state);
         }
     });
 
@@ -3795,6 +3789,7 @@ function refreshSelected() {
     jQuery('#airframes_post_icao').attr('value',selected.icao);
     jQuery('#selected_track1').updateText(format_track_brief(selected.track));
     jQuery('#selected_track2').updateText(format_track_brief(selected.track));
+    refreshSelectedHero(selected);
 
     if (selected.seen != null && selected.seen < 1000000) {
         jQuery('#selected_seen').updateText(format_duration(selected.seen));
@@ -4457,7 +4452,7 @@ function refreshFeatures() {
                 if (plane.squawk in tableColors.special) {
                     bgColor = tableColors.special[plane.squawk];
                     plane.bgColorCache = bgColor;
-                    plane.tr.style = "background-color: " + bgColor + "; color: black;";
+                    plane.tr.style = "background-color: " + bgColor + "; color: #fff; font-weight: 600;";
                 } else if (plane.bgColorCache != bgColor) {
                     plane.bgColorCache = bgColor;
                     plane.tr.style = "background-color: " + bgColor + ";";
@@ -4933,6 +4928,40 @@ function showMap() {
 }
 
 
+// big "at a glance" numbers at the top of the selected aircraft card
+function refreshSelectedHero(selected) {
+    const alt = adjust_baro_alt(selected.altitude);
+    let altText = '–';
+    if (alt === 'ground')
+        altText = 'GND';
+    else if (alt != null)
+        altText = Math.round(convert_altitude(alt, DisplayUnits)).toLocaleString('en-US');
+    jQuery('#hero_alt').updateText(altText);
+    jQuery('#hero_alt_unit').updateText((alt == null || alt === 'ground') ? '' : get_unit_label('altitude', DisplayUnits));
+
+    const vr = selected.vert_rate;
+    const trend = (vr > 245 && alt !== 'ground') ? 'up' : ((vr < -245 && alt !== 'ground') ? 'down' : '');
+    const trendEl = document.getElementById('hero_vr');
+    if (trendEl.dataset.trend !== trend) {
+        trendEl.dataset.trend = trend;
+        trendEl.className = 'heroTrend ' + trend;
+        trendEl.textContent = trend == 'up' ? UP_TRIANGLE : (trend == 'down' ? DOWN_TRIANGLE : '');
+    }
+
+    const gs = format_speed_brief(selected.gs, DisplayUnits);
+    jQuery('#hero_gs').updateText(gs || '–');
+    jQuery('#hero_gs_unit').updateText(gs ? get_unit_label('speed', DisplayUnits) : '');
+
+    const track = selected.track;
+    jQuery('#hero_trk').updateText(track == null ? '–' : Math.round(track) % 360 + DEGREES);
+    const arrow = document.getElementById('hero_trk_arrow');
+    const rot = track == null ? 'none' : 'rotate(' + Math.round(track) + 'deg)';
+    if (arrow.style.transform !== rot) {
+        arrow.style.transform = rot;
+        arrow.style.visibility = (track == null) ? 'hidden' : 'visible';
+    }
+}
+
 let selectedPhotoCache = null;
 
 function setPhotoHtml(source) {
@@ -4951,8 +4980,9 @@ function adjustInfoBlock() {
     }
     jQuery('#selected_infoblock').css("width", infoBlockWidth * globalScale + 'px');
 
-    jQuery('.ol-scale-line, #zoomLevel').css('left', (infoBlockWidth * globalScale + 8) + 'px');
-    jQuery('#replayBar').css('left', (infoBlockWidth * globalScale + 8) + 'px');
+    // the info block floats 10px from the map edge, keep map overlays clear of it
+    jQuery('.ol-scale-line, #zoomLevel').css('left', (infoBlockWidth * globalScale + 22) + 'px');
+    jQuery('#replayBar').css('left', (infoBlockWidth * globalScale + 22) + 'px');
 
     if (SelectedPlane && toggles['enableInfoblock'].state) {
 
@@ -4961,12 +4991,12 @@ function adjustInfoBlock() {
         //jQuery('#sidebar_canvas').css('margin-bottom', jQuery('#selected_infoblock').height() + 'px');
         //
         if (mapIsVisible && document.getElementById('map_canvas').clientWidth < parseFloat(jQuery('#selected_infoblock').css('width')) * 3) {
-            jQuery('#selected_infoblock').css('height', '290px');
+            jQuery('#selected_infoblock').addClass('infoblock-compact');
             jQuery('#selected_typedesc').parent().parent().hide();
             jQuery('#credits').css('bottom', '295px');
             jQuery('#credits').css('left', '5px');
         } else {
-            jQuery('#selected_infoblock').css('height', '100%');
+            jQuery('#selected_infoblock').removeClass('infoblock-compact');
             jQuery('#credits').css('bottom', '');
             jQuery('#credits').css('left', '');
         }
@@ -4977,7 +5007,7 @@ function adjustInfoBlock() {
             jQuery("#sidebar_container").css('margin-left', '0');
         //jQuery('#sidebar_canvas').css('margin-bottom', 0);
 
-        jQuery('.ol-scale-line, #zoomLevel').css('left', '8px');
+        jQuery('.ol-scale-line, #zoomLevel').css('left', '12px');
         jQuery('#replayBar').css('left', '0px');
         jQuery('#credits').css('bottom', '');
         jQuery('#credits').css('left', '');
@@ -4986,7 +5016,7 @@ function adjustInfoBlock() {
     }
 
     let photoWidth = document.getElementById('photo_container').clientWidth;
-    let refWidth = infoBlockWidth * globalScale - 29;
+    let refWidth = infoBlockWidth * globalScale - 28;
     if (Math.abs(photoWidth / refWidth - 1) > 0.05)
         photoWidth = refWidth;
 
@@ -5212,6 +5242,10 @@ function invertMap(evt){
 
     function createLegendUrl(data) {
         jQuery(data).find('#linear-gradient').html(createLegendGradientStops());
+        if (toggles['darkMode'] && toggles['darkMode'].state) {
+            // light text / ticks on the dark UI, gradient colors stay identical to the planes
+            jQuery(data).find('style').append('path{fill:#c3cfdc}.cls-2{stroke:#c3cfdc}');
+        }
 
         const svg = jQuery('svg', data).prop('outerHTML');
 
@@ -5285,7 +5319,7 @@ function toggleTableInView(arg) {
         loStore['tableInView'] = tableInView;
     }
 
-    jQuery('#with_positions').text(tableInView ? "On Screen:" : "With Position:");
+    jQuery("#with_positions").text(tableInView ? "On screen" : "Positions");
 
     buttonActive('#V', tableInView);
 }
@@ -7275,7 +7309,7 @@ function drawSiteCircle() {
                 width: globalScale,
             }),
             text: new ol.style.Text({
-                font: ((10 * globalScale) + 'px Helvetica Neue, Helvetica, Tahoma, Verdana, sans-serif'),
+                font: ((10 * globalScale) + 'px ' + labelFamily),
                 fill: new ol.style.Fill({ color: '#000' }),
                 offsetY: -8,
                 text: format_distance_long(distance, DisplayUnits, 0),
@@ -9177,7 +9211,13 @@ function setSelectedIcao() {
 }
 
 function mapTypeSettings() {
-    if (MapType_tar1090.startsWith('maptiler_sat') || MapType_tar1090.startsWith('maptiler_hybrid')) {
+    layerExtraContrast = 0;
+    if (g.esriDarkLabels)
+        g.esriDarkLabels.setVisible(MapType_tar1090 == 'esri_dark');
+
+    if (MapType_tar1090 == 'esri_dark') {
+        layerDimFactor = 0.15; // already dark, only follow the dim slider lightly
+    } else if (MapType_tar1090.startsWith('maptiler_sat') || MapType_tar1090.startsWith('maptiler_hybrid')) {
         layerDimFactor = 0.25;
     } else if (MapType_tar1090 == 'esri') {
         layerDimFactor = 0.5;
@@ -9189,7 +9229,7 @@ function mapTypeSettings() {
     } else if (MapType_tar1090.startsWith('carto_light')) {
         layerDimFactor = 0.80;
         layerExtraContrast = 0.2;
-    } else if (MapType_tar1090.startsWith('carto_dark')) {
+    } else if (MapType_tar1090.startsWith('carto_dark') || MapType_tar1090 == 'OpenFreeMapDark') {
         layerDimFactor = 0.25;
         layerExtraContrast = 0.05;
     } else {

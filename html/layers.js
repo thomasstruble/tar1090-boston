@@ -219,6 +219,38 @@ function createBaseLayers() {
 
 
     if (1) {
+        // Dark raster basemap: cheap to render (plain image tiles), fits the dark UI.
+        // Place labels are a separate untitled layer, shown only while this base is active
+        // (see mapTypeSettings in script.js).
+        const esriAttr = 'Powered by <a href="https://www.esri.com">Esri.com</a>' +
+            '— Sources: Esri, HERE, Garmin, © OpenStreetMap contributors, and the GIS User Community';
+        world.push(new ol.layer.Tile({
+            source: new ol.source.XYZ({
+                url: "https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+                attributions: esriAttr,
+                attributionsCollapsible: false,
+                maxZoom: 16,
+                transition: tileTransition,
+            }),
+            name: 'esri_dark',
+            title: 'Dark (ESRI.com)',
+            type: 'base',
+        }));
+        g.esriDarkLabels = new ol.layer.Tile({
+            source: new ol.source.XYZ({
+                url: "https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}",
+                attributionsCollapsible: false,
+                maxZoom: 16,
+                transition: tileTransition,
+            }),
+            name: 'esri_dark_labels',
+            visible: false,
+            opacity: 0.85,
+        });
+        world.push(g.esriDarkLabels);
+    }
+
+    if (1) {
         world.push(new ol.layer.Tile({
             source: new ol.source.XYZ({
                 url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",

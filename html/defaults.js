@@ -66,7 +66,7 @@ let actual_range_outline_dash = null; // null - solid line, [5, 5] - dashed line
 let actual_range_show = true;
 
 // which map is displayed to new visitors
-let MapType_tar1090 = "osm";
+let MapType_tar1090 = "esri_dark"; // dark raster basemap, matches the dark UI (was "osm")
 let defaultOverlays = [];
 let dwdLayers = 'dwd:RADOLAN-RY';
 
@@ -271,7 +271,7 @@ let labelZoomAIS = 11.8;
 
 // font family for labels, default bold, could be empty or italic as well
 let labelStyle = 'bold';
-let labelFamily = 'Tahoma, Verdana, Helvetica, sans-serif';
+let labelFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 let labelScale = 1;
 
 // labelFont this is now generated from the detailed settings above, setting this in config.js won't
@@ -407,7 +407,7 @@ let windLabelsSlim = false;
 let showLabelUnits = true;
 
 let wideInfoBlock = false;
-let baseInfoBlockWidth = 200;
+let baseInfoBlockWidth = 220;
 
 // enable DWD Radolan (NEXRAD like weather for Germany)
 let enableDWD = true;
@@ -475,9 +475,9 @@ let tableColors = {
         ais:   "#bcbcbc",
     },
     special: {
-        7500:      "#ff0000",
-        7600:      "#ff0000",
-        7700:      "#ff0000",
+        7500:      "#c62828",
+        7600:      "#c62828",
+        7700:      "#c62828",
     }
 };
 
