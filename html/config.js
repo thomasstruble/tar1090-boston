@@ -509,3 +509,7 @@ tableColorsDark = {
 //
 
 // MergeNonIcao = false; // set to true to merge non icao hex with the icao hex (remove the ~)
+
+// MBTA live transit overlay (see defaults.js for all transit* options)
+//transitApiKey = "your-key-here"; // free: https://api-v3.mbta.com/register
+//transitShow = false;             // start with the overlay off

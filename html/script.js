@@ -2769,6 +2769,11 @@ function ol_map_init() {
             }
         }
 
+        if (!planeHex && !showTrace && transitClick(evt)) {
+            evt.stopPropagation();
+            return;
+        }
+
         if (!planeHex || showTrace) {
             let features = [];
             let trailFeature = null;
@@ -2841,6 +2846,7 @@ function ol_map_init() {
         }
 
         if (!planeHex && !trailHex && !multiSelect && !showTrace) {
+            transitDeselect();
             if (onlySelected)
                 toggleIsolation();
             deselect(SelectedPlane);
@@ -3019,6 +3025,7 @@ function initMap() {
     });
     layers.push(iconLayer);
 
+    transitInit();
 
     ol_map_init();
 
@@ -3256,6 +3263,9 @@ function initMap() {
                 break;
             case "Y":
                 showReplayBar();
+                break;
+            case "x":
+                toggles['transit'] && toggles['transit'].toggle();
                 break;
             case "u":
                 toggleMilitary();

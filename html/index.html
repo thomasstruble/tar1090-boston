@@ -52,6 +52,7 @@
       <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4L3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></symbol>
       <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
       <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+      <symbol id="i-tram" viewBox="0 0 24 24"><rect x="6" y="3.5" width="12" height="13.5" rx="3"/><path d="M6 10.5h12M9.5 20.5l1.2-3.5M14.5 20.5l-1.2-3.5"/><circle cx="9.3" cy="13.8" r=".9"/><circle cx="14.7" cy="13.8" r=".9"/></symbol>
     </svg>
     <!-- BODY_ANCHOR -->
     <div id="layout_container">
@@ -865,6 +866,9 @@
             <div id="K" title="Toggle Trac(K) Labels" class="button inActiveButton" onclick="toggleTrackLabels();"><svg class="icon"><use href="#i-track-label"/></svg><span class="buttonKey">K</span></div>
             <div class="buttonSpacer">
             </div>
+            <div id="X" title="MBTA live transit (X)" class="button inActiveButton"><svg class="icon"><use href="#i-tram"/></svg><span class="buttonKey">X</span></div>
+            <div class="buttonSpacer">
+            </div>
             <div style="display: none" id="B" title="Toggle Map (B)rightness" class="button inActiveButton" onclick="toggles['MapDim'].toggle();"><svg class="icon"><use href="#i-sun"/></svg><span class="buttonKey">B</span></div>
             <div class="buttonSpacer">
             </div>
@@ -880,6 +884,17 @@
             <div id="F" title="(F)ollow" class="button inActiveButton" onclick="toggleFollow();"><svg class="icon"><use href="#i-follow"/></svg><span class="buttonKey">F</span></div>
           </div>
         </div>
+        <div id="transit_card" class="transitCard" style="display: none">
+          <div class="transitCardHead">
+            <span id="transit_route" class="transitRoute"></span>
+            <div id="transit_card_close" class="infoblockCloseBox" title="Close"><svg class="icon"><use href="#i-close"/></svg></div>
+          </div>
+          <div id="transit_dest" class="transitDest"></div>
+          <div id="transit_stop" class="transitStop"></div>
+          <div id="transit_meta" class="transitMeta"></div>
+          <div id="transit_age" class="transitAge"></div>
+        </div>
+        <div id="transit_status" class="transitStatus" style="display: none"></div>
         <div id="altitude_chart" class="ol-unselectable ol-control altitudeFeet">
           <button id="altitude_chart_button"></button>
         </div>
@@ -1140,6 +1155,7 @@
     <!-- JS_ANCHOR3 -->
     <script>let spriteSrc = 'images/sprites.png';</script>
     <script src="planeObject.js"></script>
+    <script src="transit.js"></script>
     <script src="script.js"></script>
 
     <link rel="preload" as="image" crossOrigin="anonymous" href="images/sprites.png">

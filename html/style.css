@@ -1497,3 +1497,66 @@ html[data-theme="light"] #js_error { background: #fff1f1; color: #7a1010; }
 /* full-width table mode: keep forms a comfortable width */
 #tab-search form, #tab-filters form { max-width: calc(560px * var(--SCALE)); }
 .statGrid { max-width: calc(720px * var(--SCALE)); }
+
+/* ------------------------------------------------------------------ */
+/* MBTA live transit overlay                                          */
+/* ------------------------------------------------------------------ */
+.transitCard {
+    position: absolute;
+    bottom: calc(54px * var(--SCALE));
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(calc(300px * var(--SCALE)), calc(100% - 140px * var(--SCALE)));
+    padding: calc(12px * var(--SCALE)) calc(14px * var(--SCALE));
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--blur);
+    backdrop-filter: var(--blur);
+    border: 1px solid var(--border-2);
+    border-radius: var(--radius-l);
+    box-shadow: var(--shadow-2);
+    color: var(--text-1);
+    z-index: 7;
+    animation: popIn .12s ease-out;
+}
+@media (max-width: 700px) {
+    .transitCard { bottom: var(--gap); }   /* altitude legend is hidden on phones */
+}
+.transitCardHead { min-height: calc(28px * var(--SCALE)); padding-right: calc(34px * var(--SCALE)); }
+.transitRoute {
+    display: inline-block;
+    padding: calc(3px * var(--SCALE)) calc(10px * var(--SCALE));
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: calc(13px * var(--SCALE));
+    letter-spacing: .01em;
+    line-height: 1.4;
+}
+.transitDest {
+    margin-top: calc(8px * var(--SCALE));
+    font-size: calc(17px * var(--SCALE));
+    font-weight: 650;
+    line-height: 1.25;
+}
+.transitStop { margin-top: calc(3px * var(--SCALE)); color: var(--text-1); font-size: calc(13.5px * var(--SCALE)); }
+.transitMeta { margin-top: calc(6px * var(--SCALE)); color: var(--text-2); font-size: calc(12.5px * var(--SCALE)); }
+.transitMeta:empty, .transitStop:empty, .transitDest:empty { display: none; }
+.transitAge { margin-top: calc(4px * var(--SCALE)); color: var(--text-2); font-size: calc(11.5px * var(--SCALE)); opacity: .8; font-variant-numeric: tabular-nums; }
+.transitStatus {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    top: var(--gap);
+    padding: calc(6px * var(--SCALE)) calc(12px * var(--SCALE));
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--blur);
+    backdrop-filter: var(--blur);
+    border: 1px solid var(--border-2);
+    border-radius: 999px;
+    color: var(--text-2);
+    font-size: calc(12px * var(--SCALE));
+    z-index: 7;
+    pointer-events: none;
+}
+@supports (padding: env(safe-area-inset-top)) {
+    .transitCard { margin-bottom: env(safe-area-inset-bottom); }
+}

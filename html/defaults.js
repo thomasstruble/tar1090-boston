@@ -504,3 +504,13 @@ let DefaultCenterLat = 40.56;
 let DefaultCenterLon = -73.66
 
 let MergeNonIcao = false; // set to true to merge non icao hex with the icao hex (remove the ~)
+
+// ----------------------------------------------------------------------------
+// MBTA live transit overlay (Boston): lines, stations and live vehicles.
+// The browser talks to the MBTA V3 API directly. Toggle with the X key / button.
+// ----------------------------------------------------------------------------
+let transitShow = true;              // overlay on by default (the toggle remembers your choice)
+let transitApiKey = "";              // free key from https://api-v3.mbta.com/register (20 -> 1000 requests/min)
+let transitRouteTypes = [0, 1, 2, 4]; // 0 light rail, 1 subway, 2 commuter rail, 3 bus (heavy!), 4 ferry
+let transitRefresh = 0;              // seconds between vehicle updates; 0 = auto (15s without key, 5s with)
+let transitApiBase = "https://api-v3.mbta.com";
