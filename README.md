@@ -5,6 +5,18 @@
 
 Provides an improved webinterface for use with ADS-B decoders readsb / dump1090-fa
 
+> **This is a personal fork** of [wiedehopf/tar1090](https://github.com/wiedehopf/tar1090).
+> It keeps tar1090's speed and layout and adds:
+>
+> - **A modernized, dark-first UI tuned for tablets:** glass map toolbars, a floating
+>   aircraft card with headline stats, a settings sheet with switch toggles, and app
+>   icons so it can be added to a tablet or phone home screen
+> - **MBTA live transit overlay** (Boston): subway, light rail, commuter rail and ferry
+>   lines, stations and live vehicle positions under the aircraft (see below)
+>
+> Install and update with this fork's own one-liner (see "Installation"). The upstream
+> wiedehopf one-liner would replace it with the original tar1090.
+
 - Improved adjustable history
 - Show All Tracks much faster than original with many planes
 - Multiple Maps available
@@ -24,8 +36,14 @@ dump1090-mutability installations should work as well, aircraft details will be 
 ## Installation
 
 ```
-sudo bash -c "$(wget -nv -O - https://github.com/wiedehopf/tar1090/raw/master/install.sh)"
+sudo bash -c "$(wget -nv -O - https://github.com/thomasstruble/tar1090-boston/raw/main/install.sh)"
 ```
+
+This downloads the installer from this repo, which installs this fork (branch `main`).
+The upstream wiedehopf command would install the original tar1090 over it, so use this one.
+
+To install from a local checkout instead (e.g. to test changes before pushing), run
+`sudo bash install.sh test` from inside the checkout.
 
 ## View the added webinterface
 
@@ -42,16 +60,67 @@ Check further down for keyboard shortcuts.
 ## Update (same command as installation)
 
 ```
-sudo bash -c "$(wget -nv -O - https://github.com/wiedehopf/tar1090/raw/master/install.sh)"
+sudo bash -c "$(wget -nv -O - https://github.com/thomasstruble/tar1090-boston/raw/main/install.sh)"
 ```
 
-Configuration should be preserved.
+It always pulls the latest commit on `main`.
+Configuration (`/etc/default/tar1090` and `/usr/local/share/tar1090/html/config.js`) is preserved.
+Reload the page on your devices afterwards. File names are cache-busted, so a normal reload is enough.
 
-## Developting / Testing changes to tar1090
+## MBTA live transit overlay
 
-- Clone the github repo
-- Make changes
-- run `./install.sh test` to install from your local directory
+Shows MBTA lines, stations and live vehicles (subway, Green Line / Mattapan, commuter rail, ferries)
+on the map, underneath the aircraft.
+
+- Toggle it with the tram button in the toolbar, the `X` key, or "MBTA live transit" in settings.
+  It is on by default and remembers your choice per device.
+- Tap a vehicle for its line, destination, current stop, train/car number and, when reported, speed and crowding.
+  Tap empty map to close the card.
+- Data comes from the [MBTA V3 API](https://www.mbta.com/developers/v3-api). The **browser** fetches it
+  directly, so the Pi does no extra work. Lines and stations are cached on each device for 7 days, and
+  vehicle updates pause while the tab is in the background.
+
+Without an API key the MBTA allows 20 requests per minute per network, which is fine for a device or two
+(vehicles update every 15 s). With a free key ([register here](https://api-v3.mbta.com/register)) updates
+come every 5 s. Add it to the Pi's config:
+
+```
+sudo nano /usr/local/share/tar1090/html/config.js
+```
+
+```js
+transitApiKey = "your-key-here";
+```
+
+Other options (defaults in `html/defaults.js`):
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `transitShow` | `true` | Overlay on when a device first opens the page |
+| `transitApiKey` | `""` | MBTA API key (raises the limit from 20 to 1000 requests/min) |
+| `transitRouteTypes` | `[0, 1, 2, 4]` | 0 light rail, 1 subway, 2 commuter rail, 3 bus (hundreds of vehicles), 4 ferry |
+| `transitRefresh` | `0` | Seconds between vehicle updates, 0 = automatic (15 s, or 5 s with a key) |
+| `transitApiBase` | `https://api-v3.mbta.com` | API address, e.g. to route it through a proxy on the Pi |
+
+The API key is visible to anyone who can open the page, so only use it on a private network.
+
+## Developing / testing changes
+
+A small dev server in `dev/` serves the `html/` folder with simulated aircraft, so you can work on the UI
+without a receiver (the MBTA overlay uses live data):
+
+```
+# one time: aircraft database for registrations / types
+git clone --depth 1 https://github.com/wiedehopf/tar1090-db dev/.cache/tar1090-db
+
+python3 dev/devserver.py --lat 42.36 --lon -71.06
+```
+
+Open `http://<this-machine>:8090/` from any device on the network. Edit files in `html/` and reload.
+See [dev/README.md](dev/README.md) for options and screenshot helpers.
+
+To try changes on the Pi before pushing, copy the checkout over and run `sudo bash install.sh test` in it.
+Once pushed to `main`, the normal one-line update picks them up.
 
 
 ## Configuration part 1: History interval and number of snapshots / ptracks duration (optional)
@@ -172,7 +241,7 @@ sudo bash /tmp/install.sh /run/combine1090
 ## Remove / Uninstall
 
 ```
-sudo bash -c "$(wget -nv -O - https://github.com/wiedehopf/tar1090/raw/master/uninstall.sh)"
+sudo bash -c "$(wget -nv -O - https://github.com/thomasstruble/tar1090-boston/raw/main/uninstall.sh)"
 ```
 
 ## Using the filters
@@ -219,6 +288,7 @@ Everything with 2 3 and 4 engines: .2.|.3.|.4.
 - M toggles multiselect.
 - T selects all aircraft
 - B toggle map brightness
+- X toggles the MBTA transit overlay
 
 ## URL query parameters (/tar1090/?icao=123456&zoom=5 and similar)
 

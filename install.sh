@@ -8,7 +8,9 @@ trap 'echo "[ERROR] Error in line $LINENO when executing: $BASH_COMMAND"' ERR
 renice 10 $$
 
 srcdir=/run/readsb
-repo="https://github.com/wiedehopf/tar1090"
+# this fork: override with TAR1090_REPO / TAR1090_BRANCH environment variables
+repo="${TAR1090_REPO:-https://github.com/thomasstruble/tar1090-boston}"
+branch="${TAR1090_BRANCH:-main}"
 db_repo="https://github.com/wiedehopf/tar1090-db"
 
 # optional command line options for this install script
@@ -105,7 +107,7 @@ function getGIT() {
     # getGIT $REPO $BRANCH $TARGET (directory)
     if [[ -z "$1" ]] || [[ -z "$2" ]] || [[ -z "$3" ]]; then echo "getGIT wrong usage, check your script or tell the author!" 1>&2; return 1; fi
     REPO="$1"; BRANCH="$2"; TARGET="$3"; pushd . >/dev/null
-    if cd "$TARGET" &>/dev/null && git fetch --depth 1 origin "$BRANCH" 2>/dev/null && git reset --hard FETCH_HEAD; then popd >/dev/null && return 0; fi
+    if cd "$TARGET" &>/dev/null && git fetch --depth 1 "$REPO" "$BRANCH" 2>/dev/null && git reset --hard FETCH_HEAD; then popd >/dev/null && return 0; fi
     if ! cd /tmp || ! rm -rf "$TARGET"; then popd > /dev/null; return 1; fi
     if git clone --depth 1 --single-branch --branch "$BRANCH" "$REPO" "$TARGET"; then popd > /dev/null; return 0; fi
     rm -rf "$TARGET"; tmp=/tmp/getGIT-tmp-tar1090
@@ -146,18 +148,17 @@ if [[ "$1" == "test" ]] || [[ -n "$git_source" ]]; then
     cd "$gpath/git"
     TAR_VERSION="$(cat version)_dirty"
 else
-    VERSION_NEW=$(curl --silent --show-error "https://raw.githubusercontent.com/wiedehopf/tar1090/master/version")
-    if  [[ "$(cat "$gpath/git/version" 2>/dev/null)" != "$VERSION_NEW" ]]; then
-        if ! getGIT "$repo" "master" "$gpath/git"; then
-            echo "Unable to download files, exiting! (Maybe try again?)"
-            exit 1
-        fi
+    # the fork does not bump the version file, so always sync to the latest commit
+    # (a shallow fetch: cheap when nothing changed)
+    if ! getGIT "$repo" "$branch" "$gpath/git"; then
+        echo "Unable to download files from $repo ($branch), exiting! (Maybe try again?)"
+        exit 1
     fi
     if ! cd "$gpath/git"; then
         echo "Unable to download files, exiting! (Maybe try again?)"
         exit 1
     fi
-    TAR_VERSION="$(cat version)"
+    TAR_VERSION="$(cat version)-$(revision)"
 fi
 
 
